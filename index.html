@@ -4,20 +4,15 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>醫療服務組智慧雲端班表系統</title>
-    <!-- Tailwind CSS -->
     <script src="https://cdn.tailwindcss.com"></script>
-    <!-- Font Awesome Icons -->
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
-    <!-- Google Fonts: Inter & Noto Sans TC -->
     <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800;900&family=Noto+Sans+TC:wght@400;500;700;900&display=swap" rel="stylesheet">
-    <!-- SheetJS for Excel Import/Export -->
     <script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
     <style>
         body {
             font-family: 'Inter', 'Noto Sans TC', sans-serif;
             background-color: #f1f5f9;
         }
-        /* 自訂捲軸樣式 */
         ::-webkit-scrollbar {
             width: 8px;
             height: 8px;
@@ -33,8 +28,6 @@
         ::-webkit-scrollbar-thumb:hover {
             background: #64748b;
         }
-
-        /* 異動紀錄表專用高可視度捲動拉霸 */
         .logs-scroll-area {
             scrollbar-width: auto;
             scrollbar-color: #64748b #e2e8f0;
@@ -55,8 +48,6 @@
         .logs-scroll-area::-webkit-scrollbar-thumb:hover {
             background: #475569;
         }
-
-        /* 排班主表凍結左側欄位設定 */
         .schedule-table th, .schedule-table td {
             white-space: nowrap;
         }
@@ -85,16 +76,12 @@
             background-color: #ffffff;
             box-shadow: 2px 0 4px rgba(0, 0, 0, 0.06);
         }
-
-        /* 重點顯示模式（隱藏非核心統計與職稱欄，姓名貼齊最左側） */
         .focus-mode .non-focus-col {
             display: none !important;
         }
         .focus-mode .sticky-col-4 {
             left: 0 !important;
         }
-
-        /* 標記儲存格微互動 */
         .shift-cell {
             transition: transform 0.1s ease, background-color 0.15s ease;
         }
@@ -111,7 +98,6 @@
     <!-- ==================== 頂部導覽與身分驗證列 ==================== -->
     <header class="bg-slate-900 text-white shadow-lg sticky top-0 z-40">
         <div class="max-w-[1920px] mx-auto px-3 sm:px-5 py-2.5 flex flex-wrap items-center justify-between gap-2">
-            <!-- 左側品牌標題 -->
             <div class="flex items-center gap-3">
                 <div class="w-9 h-9 rounded-xl bg-gradient-to-br from-teal-400 to-cyan-600 flex items-center justify-center shadow-md">
                     <i class="fa-solid fa-calendar-check text-white text-lg"></i>
@@ -128,9 +114,7 @@
                 </div>
             </div>
 
-            <!-- 右側身分驗證與權限狀態區 -->
             <div class="flex flex-wrap items-center gap-2">
-                <!-- 尚未登入狀態 -->
                 <div id="loggedOutPanel" class="flex items-center gap-2">
                     <span class="text-xs text-slate-300 hidden md:inline">目前為訪客檢視模式（使用功能鍵需先驗證人事號）</span>
                     <button onclick="openModal('loginModal')" class="px-3.5 py-1.5 rounded-lg bg-teal-600 hover:bg-teal-500 text-white text-xs font-bold shadow-sm transition flex items-center gap-1.5">
@@ -139,14 +123,12 @@
                     </button>
                 </div>
 
-                <!-- 已登入狀態 -->
                 <div id="loggedInPanel" class="hidden flex flex-wrap items-center gap-2">
                     <div class="flex items-center gap-2 bg-slate-800 border border-slate-700 px-3 py-1 rounded-lg">
                         <span id="userRoleBadge" class="px-2 py-0.5 rounded text-[11px] font-extrabold bg-teal-500/20 text-teal-300">一般同仁</span>
                         <span id="currentUserDisplay" class="text-xs font-bold text-white"></span>
                     </div>
 
-                    <!-- 一般同仁代班/互調勾選開關 -->
                     <label id="proxyEditContainer" class="hidden items-center gap-1.5 bg-amber-500/15 border border-amber-400/40 px-2.5 py-1 rounded-lg cursor-pointer select-none">
                         <input type="checkbox" id="proxyEditCheckbox" onchange="toggleProxyEditMode(this.checked)" class="rounded text-amber-500 focus:ring-0">
                         <span class="text-xs font-bold text-amber-300">代班 / 互調修改全組</span>
@@ -163,7 +145,6 @@
 
     <!-- ==================== 主控制工具列與提示橫幅 ==================== -->
     <section class="max-w-[1920px] w-full mx-auto px-3 sm:px-5 pt-3 space-y-2.5">
-        <!-- 權限操作提示與整個月人資行政系統排班確認橫幅 -->
         <div id="permissionBanner" class="bg-blue-50 border border-blue-200 rounded-xl px-3.5 py-2 flex flex-wrap items-center justify-between gap-2 text-xs text-blue-900">
             <div class="flex flex-wrap items-center gap-3">
                 <div class="flex items-center gap-2">
@@ -182,7 +163,6 @@
                 </div>
             </div>
 
-            <!-- 整個月人資行政系統排班確認（全組 19 位皆可勾選，進度追蹤按鈕僅 3 位主管顯示） -->
             <div id="monthlyHrSection" class="flex flex-wrap items-center gap-2">
                 <label id="monthlyHrConfirmBox" class="inline-flex items-center gap-2 bg-white border border-slate-300 px-3 py-1 rounded-full cursor-pointer shadow-2xs hover:bg-blue-50 transition select-none">
                     <input type="checkbox" id="monthlyHrDoneCheckbox" onchange="toggleMyMonthlyHrConfirm(this.checked)" class="w-4 h-4 rounded text-blue-600 focus:ring-0">
@@ -195,9 +175,7 @@
             </div>
         </div>
 
-        <!-- 主工具列 -->
         <div class="bg-white border border-slate-200 rounded-2xl p-2.5 sm:p-3 shadow-xs flex flex-wrap items-center justify-between gap-2.5">
-            <!-- 左側：年度月份選擇 & 檢視模式切換 -->
             <div class="flex flex-wrap items-center gap-2">
                 <div class="flex items-center gap-1.5 bg-sky-50 border border-sky-200 px-2.5 py-1.5 rounded-xl">
                     <span class="text-xs font-extrabold text-slate-700">年度</span>
@@ -225,7 +203,11 @@
                     <span id="monthStatusBadge" class="ml-1 px-2 py-0.5 rounded-md text-[11px] font-extrabold bg-emerald-100 text-emerald-800">已正式建檔</span>
                 </div>
 
-                <!-- 檢視對象篩選 -->
+                <label id="defaultSchedulePinLabel" title="勾選後，每次開啟網頁將優先顯示此年月班表；未勾選則自動顯示最新匯入的班表" class="inline-flex items-center gap-1.5 bg-white border border-slate-300 hover:bg-sky-50 px-2.5 py-1.5 rounded-xl cursor-pointer select-none transition">
+                    <input type="checkbox" id="defaultSchedulePinCheckbox" onchange="togglePinnedDefaultSchedule(this.checked)" class="w-3.5 h-3.5 rounded text-teal-600 focus:ring-0">
+                    <span id="defaultSchedulePinText" class="text-xs font-extrabold text-slate-700">設為預設班表</span>
+                </label>
+
                 <div class="inline-flex bg-slate-100 p-1 rounded-xl border border-slate-200">
                     <button id="viewAllBtn" onclick="setViewFilter('all')" class="px-3 py-1 rounded-lg text-xs font-bold bg-white text-slate-900 shadow-sm transition">
                         <i class="fa-solid fa-users text-teal-600 mr-1"></i>全組 19 人班表
@@ -235,22 +217,18 @@
                     </button>
                 </div>
 
-                <!-- 重點顯示切換（僅顯示姓名＋1~31天＋休假天數） -->
                 <button id="focusModeBtn" onclick="toggleFocusDisplayMode()" class="px-3 py-1.5 rounded-xl border border-slate-300 bg-white hover:bg-slate-50 text-slate-700 text-xs font-bold transition flex items-center gap-1.5">
                     <i class="fa-solid fa-compress text-indigo-600"></i>
                     <span id="focusModeBtnText">僅重點顯示排班表</span>
                 </button>
             </div>
 
-            <!-- 右側：功能操作按鈕群 -->
             <div class="flex flex-wrap items-center gap-2">
-                <!-- 特定日期班別查詢 -->
                 <button onclick="openDailyLookupModal()" class="px-3 py-1.5 rounded-xl bg-sky-600 hover:bg-sky-500 text-white text-xs font-bold shadow-xs transition flex items-center gap-1.5">
                     <i class="fa-solid fa-calendar-day"></i>
                     特定日期班別查詢
                 </button>
 
-                <!-- 僅 3 位主管可見：匯入 Excel / 清空班表 / 儲存正確班表 -->
                 <div id="managerScheduleActionBtns" class="hidden flex-wrap items-center gap-1.5">
                     <button onclick="openModal('excelImportModal')" class="px-3 py-1.5 rounded-xl bg-emerald-50 hover:bg-emerald-100 text-emerald-800 border border-emerald-300 text-xs font-extrabold transition flex items-center gap-1.5">
                         <i class="fa-solid fa-file-import text-emerald-600"></i>
@@ -266,13 +244,11 @@
                     </button>
                 </div>
 
-                <!-- 匯出最新班表 -->
                 <button onclick="exportScheduleToExcel()" class="px-3 py-1.5 rounded-xl bg-slate-50 hover:bg-slate-100 text-slate-800 border border-slate-300 text-xs font-bold transition flex items-center gap-1.5">
                     <i class="fa-solid fa-file-excel text-emerald-600"></i>
                     匯出最新班表
                 </button>
 
-                <!-- 僅 3 位主管可見：同仁人事號維護檔 & 班別維護檔 -->
                 <button id="staffManageToolbarBtn" onclick="openStaffManageModal()" class="hidden px-3 py-1.5 rounded-xl bg-amber-50 hover:bg-amber-100 text-amber-900 border border-amber-300 text-xs font-extrabold transition items-center gap-1.5">
                     <i class="fa-solid fa-user-shield text-amber-600"></i>
                     同仁人事號維護檔
@@ -282,7 +258,6 @@
                     班別維護檔
                 </button>
 
-                <!-- 班表異動歷史紀錄檔 -->
                 <button onclick="openLogsModal()" class="px-3 py-1.5 rounded-xl bg-amber-50 hover:bg-amber-100 text-amber-900 border border-amber-300 text-xs font-bold transition flex items-center gap-1.5">
                     <i class="fa-solid fa-clock-rotate-left text-amber-600"></i>
                     異動紀錄檔
@@ -294,7 +269,6 @@
 
     <!-- ==================== 主排班表格呈現區 ==================== -->
     <main class="max-w-[1920px] w-full mx-auto px-3 sm:px-5 py-3 flex-1 flex flex-col">
-        <!-- 當月班表已清空／尚未建檔時顯示的提示卡片 -->
         <div id="emptySchedulePlaceholder" class="hidden bg-white border-2 border-dashed border-slate-300 rounded-2xl p-10 text-center my-4 shadow-xs">
             <div class="w-16 h-16 rounded-2xl bg-slate-100 text-slate-400 flex items-center justify-center mx-auto mb-3 text-3xl">
                 <i class="fa-regular fa-calendar-xmark"></i>
@@ -307,20 +281,14 @@
             </button>
         </div>
 
-        <!-- 主排班表容器 -->
         <div id="scheduleTableWrapper" class="bg-white border border-slate-300 rounded-2xl shadow-sm overflow-hidden flex flex-col">
             <div class="overflow-x-auto">
                 <table id="mainScheduleTable" class="schedule-table w-full border-collapse text-center text-xs">
-                    <thead id="scheduleTableHead" class="bg-slate-100 text-slate-800 font-bold border-b-2 border-slate-400">
-                        <!-- 由 JS 動態生成兩層表頭（日期＋特殊標記 / 星期） -->
-                    </thead>
-                    <tbody id="scheduleTableBody" class="divide-y divide-slate-300 bg-white">
-                        <!-- 由 JS 動態生成 19 位同仁排班與統計資料 -->
-                    </tbody>
+                    <thead id="scheduleTableHead" class="bg-slate-100 text-slate-800 font-bold border-b-2 border-slate-400"></thead>
+                    <tbody id="scheduleTableBody" class="divide-y divide-slate-300 bg-white"></tbody>
                 </table>
             </div>
 
-            <!-- 最下方單行固定備註（自繳機走動式服務時間） -->
             <div class="bg-slate-50 border-t border-slate-300 px-3.5 py-2 text-xs font-bold text-slate-700 overflow-x-auto whitespace-nowrap">
                 <i class="fa-solid fa-person-walking text-teal-600 mr-1.5"></i>
                 週一~週五櫃台人員自繳機走動式服務時間：A3 10:00-10:30、CO5(D15) 10:30-11:00、M台 11:00-11:30、T台 11:30-12:00、D6 14:30-15:00、D7 15:00-15:30
@@ -331,7 +299,7 @@
     <!-- ==================== Toast 訊息提示框 ==================== -->
     <div id="toastContainer" class="fixed bottom-5 right-5 z-[100] flex flex-col gap-2 pointer-events-none"></div>
 
-    <!-- ==================== 1. 同仁人事號身分驗證 Modal（檢視免登入，操作功能鍵時彈出驗證） ==================== -->
+    <!-- ==================== 1. 同仁人事號身分驗證 Modal ==================== -->
     <div id="loginModal" class="hidden fixed inset-0 bg-slate-900/70 backdrop-blur-xs z-[60] flex items-center justify-center p-4">
         <div class="bg-white rounded-2xl max-w-md w-full shadow-2xl border border-slate-200 overflow-hidden">
             <div class="bg-slate-900 text-white px-5 py-3.5 flex items-center justify-between">
@@ -387,7 +355,6 @@
             </div>
 
             <div class="p-5 space-y-4 max-h-[82vh] overflow-y-auto">
-                <!-- 班別按鈕網格 -->
                 <div>
                     <div class="flex items-center justify-between mb-2">
                         <span class="text-xs font-bold text-slate-700">目前班別：<strong id="editCurrentShiftDisplay" class="text-slate-900 font-black"></strong>（請點選變更後班別）</span>
@@ -398,7 +365,6 @@
                     <div id="shiftOptionGrid" class="grid grid-cols-3 sm:grid-cols-5 gap-2 max-h-44 overflow-y-auto p-1.5 border border-slate-200 rounded-xl bg-slate-50/60"></div>
                 </div>
 
-                <!-- 班別狀態備註（黃底區塊，含一鍵全部清除/取消備註） -->
                 <div class="bg-amber-50/70 border border-amber-200 rounded-xl p-3.5 space-y-2.5">
                     <div class="flex items-center justify-between">
                         <p class="text-xs font-extrabold text-slate-800 flex items-center gap-1.5">
@@ -410,19 +376,16 @@
                         </button>
                     </div>
                     <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
-                        <!-- 1. 加班（黃色網底） -->
                         <label class="flex items-center gap-2 bg-white border border-slate-200 px-3 py-2 rounded-xl cursor-pointer select-none shadow-2xs">
                             <input type="checkbox" id="cellOvertimeCheckbox" onchange="handleHighlightCheckboxChange('overtime', this.checked)" class="rounded text-amber-600">
                             <span class="w-4 h-4 rounded bg-amber-300 border border-amber-500 inline-block"></span>
                             <span class="text-xs font-extrabold text-slate-800">1. 加班 <span class="text-amber-600">(黃色網底)</span></span>
                         </label>
-                        <!-- 2. 暫排班（藍色網底） -->
                         <label class="flex items-center gap-2 bg-white border border-slate-200 px-3 py-2 rounded-xl cursor-pointer select-none shadow-2xs">
                             <input type="checkbox" id="cellTentativeCheckbox" onchange="handleHighlightCheckboxChange('tentative', this.checked)" class="rounded text-sky-600">
                             <span class="w-4 h-4 rounded bg-sky-200 border border-sky-400 inline-block"></span>
                             <span class="text-xs font-extrabold text-slate-800">2. 暫排班 <span class="text-sky-600">(藍色網底)</span></span>
                         </label>
-                        <!-- 3. 加時數 (+N) -->
                         <div class="flex items-center justify-between gap-2 bg-white border border-slate-200 px-3 py-1.5 rounded-xl shadow-2xs">
                             <label class="flex items-center gap-2 cursor-pointer select-none">
                                 <input type="checkbox" id="cellPlusHoursCheckbox" onchange="toggleCellHoursInput('plus', this.checked)" class="rounded text-emerald-600">
@@ -435,7 +398,6 @@
                                 <span class="text-xs font-bold text-slate-600">hr</span>
                             </div>
                         </div>
-                        <!-- 4. 借休時數 (-N) -->
                         <div class="flex items-center justify-between gap-2 bg-white border border-slate-200 px-3 py-1.5 rounded-xl shadow-2xs">
                             <label class="flex items-center gap-2 cursor-pointer select-none">
                                 <input type="checkbox" id="cellMinusHoursCheckbox" onchange="toggleCellHoursInput('minus', this.checked)" class="rounded text-rose-600">
@@ -451,7 +413,6 @@
                     </div>
                 </div>
 
-                <!-- 異動原因與調班對象區塊 -->
                 <div class="bg-slate-50 border border-slate-200 rounded-xl p-3.5 space-y-3">
                     <div>
                         <label class="block text-xs font-extrabold text-slate-700 mb-1.5">異動原因：</label>
@@ -464,7 +425,6 @@
                         </select>
                     </div>
 
-                    <!-- 選擇調班對象姓名（選「調班」時顯示） -->
                     <div id="swapPartnerFieldGroup" class="space-y-1.5">
                         <label class="block text-xs font-extrabold text-teal-800 flex items-center gap-1.5">
                             <i class="fa-solid fa-people-arrows text-teal-600"></i>
@@ -475,7 +435,6 @@
                         </select>
                     </div>
 
-                    <!-- 補充說明欄位 -->
                     <div>
                         <input type="text" id="shiftReasonInput" placeholder="補充說明（選填，如：事由備註...）" class="w-full px-3 py-2 rounded-xl border border-slate-300 bg-white text-xs focus:outline-none focus:border-teal-600">
                     </div>
@@ -502,10 +461,8 @@
             </div>
 
             <div class="p-5 space-y-4">
-                <!-- 異動結果與雙向互換明細卡片 -->
                 <div id="postSaveSummaryCard" class="bg-slate-50 border border-slate-200 rounded-xl p-3.5 text-xs text-slate-800 space-y-1.5 leading-relaxed"></div>
 
-                <!-- 重要提醒粉紅框 -->
                 <div class="bg-rose-50 border-l-4 border-rose-500 rounded-r-xl p-3.5 text-xs space-y-1">
                     <div class="font-black text-rose-700 flex items-center gap-1.5 text-sm">
                         <i class="fa-solid fa-triangle-exclamation"></i>
@@ -517,7 +474,6 @@
                     </p>
                 </div>
 
-                <!-- 三顆大選擇按鈕（含直接確認「我已完成行政排班改班」） -->
                 <div class="space-y-2.5 pt-1">
                     <button type="button" onclick="confirmDirectHrSyncCompleted()" class="w-full py-3 px-4 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-extrabold shadow-sm transition flex items-center justify-center gap-1.5">
                         <i class="fa-solid fa-circle-check"></i>
@@ -691,7 +647,6 @@
                     </div>
                 </div>
 
-                <!-- 標準匯入範本下載列（不含人事號） -->
                 <div class="bg-sky-50 border border-sky-200 rounded-xl p-3 flex flex-wrap items-center justify-between gap-2">
                     <div class="text-xs text-sky-900">
                         <p class="font-extrabold"><i class="fa-solid fa-file-arrow-down text-sky-600 mr-1"></i>建議使用系統標準匯入範本（不含人事號）</p>
@@ -702,7 +657,6 @@
                     </button>
                 </div>
 
-                <!-- 檔案上傳區 -->
                 <div class="border-2 border-dashed border-slate-300 rounded-2xl p-5 text-center bg-slate-50/70">
                     <i class="fa-solid fa-cloud-arrow-up text-3xl text-emerald-600 mb-2"></i>
                     <p class="text-xs font-extrabold text-slate-800 mb-1">請選擇排班表 Excel 檔案 (.xlsx / .xls)</p>
@@ -716,7 +670,6 @@
                     </div>
                 </div>
 
-                <!-- 匯入解析預覽區塊 -->
                 <div id="excelImportPreviewBox" class="hidden bg-amber-50 border border-amber-300 rounded-xl p-3.5 space-y-2.5">
                     <div class="flex items-center justify-between">
                         <span class="text-xs font-extrabold text-amber-900">
@@ -728,7 +681,6 @@
                 </div>
             </div>
 
-            <!-- 固定在視窗底部的確認與取消操作列 -->
             <div id="excelImportFooterActions" class="hidden bg-slate-100 border-t border-slate-200 px-5 py-3 flex items-center justify-end gap-2 shrink-0">
                 <button type="button" onclick="resetPendingExcelPreview()" class="px-4 py-2 rounded-xl bg-white hover:bg-slate-200 border border-slate-300 text-slate-700 text-xs font-bold">
                     取消並放棄匯入
@@ -784,7 +736,6 @@
                 </div>
             </div>
 
-            <!-- 篩選與搜尋工具列（固定於上方不捲動） -->
             <div class="p-3.5 bg-slate-50 border-b border-slate-200 space-y-2.5 shrink-0">
                 <div class="flex flex-wrap items-center justify-between gap-2">
                     <div class="relative flex-1 min-w-[220px]">
@@ -814,7 +765,6 @@
                     </div>
                 </div>
 
-                <!-- 日期區間快篩 -->
                 <div class="flex flex-wrap items-center justify-between gap-2 text-xs">
                     <div class="flex flex-wrap items-center gap-1.5">
                         <span class="font-bold text-slate-600">操作日期區間：</span>
@@ -829,7 +779,6 @@
                 </div>
             </div>
 
-            <!-- 異動紀錄資料表（直接於紀錄表框內部提供獨立上下左右捲動區與固定表頭） -->
             <div class="p-3 sm:p-4 bg-slate-100/70 flex-1 min-h-0 overflow-hidden flex flex-col">
                 <div id="logsTableScrollBox" class="logs-scroll-area w-full flex-1 min-h-0 overflow-y-scroll overflow-x-scroll bg-white border border-slate-300 rounded-xl shadow-inner">
                     <table class="w-full min-w-[960px] text-left border-collapse text-xs">
@@ -866,7 +815,6 @@
             </div>
 
             <div class="p-4 sm:p-5 grid grid-cols-1 lg:grid-cols-12 gap-4 overflow-y-auto flex-1">
-                <!-- 左側：互動月曆 ＋ 個人整月統計卡片 -->
                 <div class="lg:col-span-5 bg-slate-50 border border-slate-200 rounded-2xl p-3.5 flex flex-col justify-between space-y-3">
                     <div class="space-y-2.5">
                         <div class="flex items-center justify-between gap-1">
@@ -889,11 +837,9 @@
                         <div id="lookupCalendarGrid" class="grid grid-cols-7 gap-1"></div>
                     </div>
 
-                    <!-- 左下角：個人整個月統計摘要卡片 -->
                     <div id="lookupPersonalMonthlyStatsCard" class="bg-white border border-teal-200 rounded-xl p-3 shadow-2xs"></div>
                 </div>
 
-                <!-- 右側：查詢結果清單 -->
                 <div class="lg:col-span-7 flex flex-col space-y-3">
                     <div class="bg-sky-50 border border-sky-200 rounded-2xl p-3.5 space-y-2.5">
                         <div>
@@ -901,7 +847,6 @@
                             <p id="lookupDataStatusNote" class="text-xs font-bold text-sky-800 mt-0.5"></p>
                         </div>
 
-                        <!-- 查詢模式切換按鈕列 -->
                         <div class="flex flex-wrap items-center gap-1.5 bg-white p-1.5 rounded-xl border border-sky-200">
                             <button id="lookupScopeAllBtn" onclick="setLookupScope('all')" class="px-2.5 py-1 rounded-lg text-xs font-extrabold bg-sky-600 text-white transition">查全組同仁的班</button>
                             <button id="lookupScopeMineBtn" onclick="setLookupScope('mine')" class="px-2.5 py-1 rounded-lg text-xs font-bold text-slate-600 hover:bg-slate-100 transition">僅查自己的班別</button>
@@ -981,7 +926,7 @@
         </div>
     </div>
 
-    <!-- ==================== 10. 登入後待確認異動提醒彈窗（主管待辦 / 同仁待確認） ==================== -->
+    <!-- ==================== 10. 登入後待確認異動提醒彈窗 ==================== -->
     <div id="pendingAlertModal" class="hidden fixed inset-0 bg-slate-900/65 backdrop-blur-xs z-[65] flex items-center justify-center p-4">
         <div class="bg-white rounded-2xl max-w-lg w-full shadow-2xl border border-amber-300 overflow-hidden">
             <div class="bg-gradient-to-r from-amber-600 to-orange-600 text-white px-5 py-3.5 flex items-center justify-between">
@@ -1008,16 +953,10 @@
         </div>
     </div>
 
-    <!-- ==================== Firebase & 主應用程式邏輯 ==================== -->
+    <!-- ==================== 主應用程式邏輯 ==================== -->
     <script type="module">
-        import { initializeApp } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-app.js";
-        import { getAuth, signInAnonymously, signInWithCustomToken } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-auth.js";
-        import { getFirestore, doc, setDoc, onSnapshot } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-firestore.js";
-
-        // 授權三位主管人事號清單
         const MANAGER_IDS = ['840536', '920537', '900682'];
 
-        // 全組 19 位同仁正確名單與人事號（已依名冊完整核對校正並移除多餘人員）
         const DEFAULT_STAFF_DIRECTORY = [
             { id: '840536', role: '組長', name: '莉娟', fullName: '林莉娟', isManager: true },
             { id: '920537', role: '副組長', name: '麗雯', fullName: '謝麗雯', isManager: true },
@@ -1040,7 +979,6 @@
             { id: '890520', role: '服務台(正-4)', name: '欣怡', fullName: '林欣怡', isManager: false }
         ];
 
-        // 2026年12月完整標準排班表資料
         const DEFAULT_2026_12_SCHEDULE = {
             '840536': ['CO','CO','CO','CO','/','/','CO','CO','CO','CO','CO','/','/','CO','CO','CO','CO','CO','/','/','CO','CO','CO','CO','/','/','/','CO','CO','CO','CO'],
             '920537': ['CO','CO','CO','CO','I3','/','CO','CO','CO','CO','CO','/','/','CO','CO','CO','CO','CO','/','/','CO','CO','CO','CO','/','/','/','CO','CO','CO','CO'],
@@ -1063,7 +1001,6 @@
             '890520': ['CO台','/','CO台','CO台','D1台','/','F台','F台','F台','F台','V','/','/','CO台','CO台','CO台','CO台','/','/','/','F台','F台','F台','F台','D△','D1台','/','CO台','CO台','CO台','CO台']
         };
 
-        // 預設班別代碼與上班起訖時間對照表
         const DEFAULT_SHIFT_DEFINITIONS = [
             { code: 'CO', label: '常規白班', category: 'regular', startTime: '08:00', endTime: '17:00' },
             { code: 'CO*', label: '常規白班*', category: 'regular', startTime: '08:00', endTime: '17:00' },
@@ -1115,7 +1052,6 @@
             return merged;
         }
 
-        // 系統全域狀態
         const appState = {
             currentUser: null,
             proxyEditEnabled: false,
@@ -1144,8 +1080,10 @@
                 '2026-12': {}
             },
             monthlyRoles: {},
-            monthlyMeta: {},
             monthlyHrConfirmations: {},
+            latestImportedYM: '2026-12',
+            pinnedDefaultYM: '',
+            hasAutoAppliedInitialYM: false,
             logs: [],
             lookupState: {
                 year: 2026,
@@ -1155,107 +1093,85 @@
             }
         };
 
-        let db = null;
-        let auth = null;
-        let currentFirebaseUser = null;
-        const appId = typeof __app_id !== 'undefined' ? __app_id : 'med-service-schedule-v1';
+        const APPS_SCRIPT_URL = 'https://script.google.com/macros/s/AKfycbxx6czZiZoSSdTfcdvcKZmA5ef5N-StjJx6L_EHDo4e7hSdYJ0qXwvI9ngDAExouQmdnw/exec';
         const LOCAL_CACHE_KEY = 'med_service_schedule_cache_v4';
+        const PINNED_YM_STORAGE_KEY = 'med_service_pinned_default_ym_v1';
 
-        // ==================== 工具函式 ====================
         function getYMKey(year = appState.selectedYear, month = appState.selectedMonth) {
             return `${year}-${String(month).padStart(2, '0')}`;
+        }
+
+        function isCurrentUserManager() {
+            return !!(appState.currentUser && MANAGER_IDS.includes(String(appState.currentUser.id).toUpperCase()));
+        }
+
+        function requireLoggedIn() {
+            if (!appState.currentUser) {
+                openModal('loginModal');
+                return false;
+            }
+            return true;
         }
 
         function getDaysInMonth(year, month) {
             return new Date(year, month, 0).getDate();
         }
 
-        function getWeekdayLabel(year, month, day) {
-            const names = ['日', '一', '二', '三', '四', '五', '六'];
-            return names[new Date(year, month - 1, day).getDay()];
-        }
-
         function getWeekdayIndex(year, month, day) {
             return new Date(year, month - 1, day).getDay();
         }
 
-        function formatNowTimestamp() {
-            const now = new Date();
-            const y = now.getFullYear();
-            const m = String(now.getMonth() + 1).padStart(2, '0');
-            const d = String(now.getDate()).padStart(2, '0');
-            const hh = String(now.getHours()).padStart(2, '0');
-            const mm = String(now.getMinutes()).padStart(2, '0');
-            return `${y}-${m}-${d} ${hh}:${mm}`;
+        function getWeekdayLabel(year, month, day) {
+            const names = ['日', '一', '二', '三', '四', '五', '六'];
+            return names[getWeekdayIndex(year, month, day)];
         }
 
-        function isCurrentUserManager() {
-            return !!(appState.currentUser && MANAGER_IDS.includes(appState.currentUser.id));
+        function getDateNote(year, month, day) {
+            const ymKey = getYMKey(year, month);
+            return appState.monthlyDateNotes[ymKey]?.[String(day)] || '';
         }
 
-        function requireLoggedIn() {
-            if (!appState.currentUser) {
-                openModal('loginModal');
-                showToast('請先輸入人事號完成身分驗證後再使用此功能', 'warning');
-                return false;
-            }
-            return true;
+        function getCellMeta(year, month, staffId, day) {
+            const ymKey = getYMKey(year, month);
+            return appState.monthlyCellMeta[ymKey]?.[`${staffId}_${day}`] || null;
         }
 
-        window.showToast = function (message, type = 'info') {
-            const container = document.getElementById('toastContainer');
-            if (!container) return;
-            const toast = document.createElement('div');
-            const styles = {
-                success: 'bg-emerald-800 text-white border-emerald-500',
-                warning: 'bg-amber-800 text-white border-amber-500',
-                error: 'bg-rose-800 text-white border-rose-500',
-                info: 'bg-slate-900 text-white border-slate-600'
-            };
-            toast.className = `px-4 py-2.5 rounded-xl shadow-xl border text-xs font-bold flex items-center gap-2 transition-all ${styles[type] || styles.info}`;
-            toast.innerHTML = `<i class="fa-solid fa-circle-check"></i><span>${message}</span>`;
-            container.appendChild(toast);
-            setTimeout(() => {
-                toast.style.opacity = '0';
-                setTimeout(() => toast.remove(), 300);
-            }, 3200);
-        };
+        function formatCellMetaSummary(meta) {
+            if (!meta) return '';
+            const parts = [];
+            if (meta.highlight === 'overtime') parts.push('加班(黃底)');
+            if (meta.highlight === 'tentative') parts.push('暫排班(藍底)');
+            if (meta.plusHours > 0) parts.push(`加時數+${meta.plusHours}hr`);
+            if (meta.minusHours > 0) parts.push(`借休時數-${meta.minusHours}hr`);
+            return parts.join('、');
+        }
 
-        // ==================== 班別分類與統計計算 ====================
         function getShiftCategory(code) {
-            if (!code || !code.trim()) return 'empty';
-            const clean = code.trim();
-            const found = appState.shiftDefinitions.find(s => s.code === clean);
-            if (found) return found.category;
-            if (['/', 'V', '特休', '例休', '產假', '育嬰', '陪產', '喪假', '病假', '事假', '公假', '婚假'].some(k => clean.includes(k))) return 'off';
-            if (clean === 'N') return 'night';
-            if (/^(S2|W7|E6|E△|E▲)/i.test(clean)) return 'evening';
+            const trimmed = (code || '').trim();
+            if (!trimmed) return 'regular';
+            const def = appState.shiftDefinitions.find(d => d.code === trimmed);
+            if (def) return def.category;
+            if (['/', 'V', '產假', '喪假', '病假', '公假'].includes(trimmed)) return 'off';
+            if (['S2', 'W7', 'E6', 'E△', 'E▲'].includes(trimmed)) return 'evening';
+            if (trimmed === 'N') return 'night';
             return 'regular';
         }
 
         function getShiftTimeCategoryInfo(code) {
-            if (!code || !code.trim()) return { group: 'empty', timeRange: '' };
-            const clean = code.trim();
-            const def = appState.shiftDefinitions.find(s => s.code === clean);
-            const cat = getShiftCategory(clean);
-            const timeRange = (def && (def.startTime || def.endTime)) ? `${def.startTime || ''}–${def.endTime || ''}` : '';
-            if (cat === 'off') return { group: 'off', timeRange: '' };
-            if (cat === 'night') return { group: 'night', timeRange: timeRange || '00:00–08:30' };
-            if (cat === 'evening') return { group: 'evening', timeRange };
-            return { group: 'day', timeRange };
-        }
-
-        function isHalfDayLeaveShift(code) {
-            const clean = (code || '').trim();
-            return clean === 'D1' || clean === 'D1台' || clean === 'D1(5)' || clean === 'I3' || clean === 'Y7';
+            const trimmed = (code || '').trim();
+            const def = appState.shiftDefinitions.find(d => d.code === trimmed);
+            const cat = getShiftCategory(trimmed);
+            const group = cat === 'regular' ? 'day' : cat;
+            const timeRange = (def && (def.startTime || def.endTime))
+                ? `${def.startTime || ''}${def.startTime && def.endTime ? '-' : ''}${def.endTime || ''}`
+                : '';
+            return { group, timeRange };
         }
 
         function calculateStaffMonthlyStats(staffId, year, month) {
             const ymKey = getYMKey(year, month);
-            const monthData = appState.monthlySchedules[ymKey] || {};
-            const row = monthData[staffId] || [];
+            const shifts = appState.monthlySchedules[ymKey]?.[staffId] || [];
             const daysCount = getDaysInMonth(year, month);
-
             let satOff = 0;
             let sunOff = 0;
             let totalOff = 0;
@@ -1264,8 +1180,7 @@
             let sunEveningCount = 0;
 
             for (let d = 1; d <= daysCount; d++) {
-                const code = (row[d - 1] || '').trim();
-                if (!code) continue;
+                const code = (shifts[d - 1] || '').trim();
                 const wd = getWeekdayIndex(year, month, d);
                 const cat = getShiftCategory(code);
 
@@ -1273,10 +1188,8 @@
                     totalOff += 1;
                     if (wd === 6) satOff += 1;
                     if (wd === 0) sunOff += 1;
-                } else if (isHalfDayLeaveShift(code)) {
+                } else if (code === 'D1' || code === 'D1台') {
                     totalOff += 0.5;
-                    if (wd === 6) satOff += 0.5;
-                    if (wd === 0) sunOff += 0.5;
                 }
 
                 if (cat === 'evening') {
@@ -1289,36 +1202,84 @@
             return {
                 satOff,
                 sunOff,
-                totalOff: totalOff.toFixed(1),
+                totalOff: Number.isInteger(totalOff) ? totalOff : Number(totalOff.toFixed(1)),
                 eveningCount,
                 satEveningCount,
                 sunEveningCount
             };
         }
 
-        function getDateNote(year, month, day) {
-            const ymKey = getYMKey(year, month);
-            const notes = appState.monthlyDateNotes[ymKey] || {};
-            return (notes[String(day)] || '').trim();
+        function formatNowTimestamp() {
+            const now = new Date();
+            const y = now.getFullYear();
+            const m = String(now.getMonth() + 1).padStart(2, '0');
+            const d = String(now.getDate()).padStart(2, '0');
+            const hh = String(now.getHours()).padStart(2, '0');
+            const mm = String(now.getMinutes()).padStart(2, '0');
+            return `${y}-${m}-${d} ${hh}:${mm}`;
         }
 
-        function getCellMeta(year, month, staffId, day) {
-            const ymKey = getYMKey(year, month);
-            const metaMap = appState.monthlyCellMeta[ymKey] || {};
-            return metaMap[`${staffId}_${day}`] || null;
+        function showToast(message, type = 'info') {
+            const container = document.getElementById('toastContainer');
+            if (!container) return;
+            const toast = document.createElement('div');
+            const styleMap = {
+                success: 'bg-emerald-900 border-emerald-500 text-white',
+                warning: 'bg-amber-900 border-amber-500 text-amber-50',
+                error: 'bg-rose-900 border-rose-500 text-white',
+                info: 'bg-slate-900 border-teal-500 text-white'
+            };
+            const iconMap = {
+                success: 'fa-circle-check text-emerald-400',
+                warning: 'fa-triangle-exclamation text-amber-400',
+                error: 'fa-circle-xmark text-rose-400',
+                info: 'fa-circle-info text-teal-400'
+            };
+            toast.className = `pointer-events-auto flex items-center gap-2.5 px-4 py-3 rounded-xl border-l-4 shadow-xl text-xs font-bold transition-all duration-300 ${styleMap[type] || styleMap.info}`;
+            toast.innerHTML = `<i class="fa-solid ${iconMap[type] || iconMap.info} text-sm"></i><span>${message}</span>`;
+            container.appendChild(toast);
+            setTimeout(() => {
+                toast.style.opacity = '0';
+                toast.style.transform = 'translateY(8px)';
+                setTimeout(() => toast.remove(), 300);
+            }, 3400);
         }
 
-        function formatCellMetaSummary(meta) {
-            if (!meta) return '';
-            const parts = [];
-            if (meta.highlight === 'overtime') parts.push('加班(黃底)');
-            if (meta.highlight === 'tentative') parts.push('暫排班(藍底)');
-            if (meta.plusHours && Number(meta.plusHours) > 0) parts.push(`加時數+${meta.plusHours}`);
-            if (meta.minusHours && Number(meta.minusHours) > 0) parts.push(`借休時數-${meta.minusHours}`);
-            return parts.join('、');
+        function getLatestAvailableYM() {
+            const validKeys = Object.keys(appState.monthlySchedules || {}).filter(k => {
+                const m = appState.monthlySchedules[k];
+                return m && Object.keys(m).length > 0;
+            });
+            if (appState.latestImportedYM && validKeys.includes(appState.latestImportedYM)) {
+                return appState.latestImportedYM;
+            }
+            if (validKeys.length > 0) {
+                validKeys.sort();
+                return validKeys[validKeys.length - 1];
+            }
+            return '2026-12';
         }
 
-        // ==================== 雲端與本機快取讀寫 ====================
+        function applyInitialDefaultScheduleSelection() {
+            try {
+                const savedPin = window.localStorage.getItem(PINNED_YM_STORAGE_KEY) || '';
+                if (savedPin) appState.pinnedDefaultYM = savedPin;
+            } catch (e) {}
+
+            const targetYM = appState.pinnedDefaultYM || getLatestAvailableYM();
+            const [yStr, mStr] = targetYM.split('-');
+            const y = parseInt(yStr, 10);
+            const m = parseInt(mStr, 10);
+            if (y && m) {
+                appState.selectedYear = y;
+                appState.selectedMonth = m;
+                const ySel = document.getElementById('yearSelect');
+                const mSel = document.getElementById('monthSelect');
+                if (ySel) ySel.value = String(y);
+                if (mSel) mSel.value = String(m);
+            }
+        }
+
         function saveToLocalCache() {
             try {
                 const payload = {
@@ -1330,88 +1291,116 @@
                     monthlyCellMeta: appState.monthlyCellMeta,
                     monthlyRoles: appState.monthlyRoles,
                     monthlyHrConfirmations: appState.monthlyHrConfirmations,
+                    latestImportedYM: appState.latestImportedYM,
                     logs: appState.logs
                 };
                 window.localStorage.setItem(LOCAL_CACHE_KEY, JSON.stringify(payload));
-            } catch (e) {
-                // 沙盒環境若禁止 localStorage 則安全略過，改以記憶體與 Firebase 同步
-            }
+            } catch (e) {}
         }
 
         function loadFromLocalCache() {
             try {
                 const raw = window.localStorage.getItem(LOCAL_CACHE_KEY);
                 if (!raw) return;
-                const parsed = JSON.parse(raw);
-                if (Array.isArray(parsed.staffDirectory) && parsed.staffDirectory.length > 0) {
-                    appState.staffDirectory = parsed.staffDirectory.filter(s => s && s.id !== 'A910W5' && s.name !== '丁冠博');
-                }
-                if (parsed.shiftDefinitions) appState.shiftDefinitions = normalizeShiftDefinitions(parsed.shiftDefinitions);
-                if (parsed.monthlySchedules) appState.monthlySchedules = parsed.monthlySchedules;
-                if (parsed.monthlyScheduleConfirmed) appState.monthlyScheduleConfirmed = parsed.monthlyScheduleConfirmed;
-                if (parsed.monthlyDateNotes) appState.monthlyDateNotes = parsed.monthlyDateNotes;
-                if (parsed.monthlyCellMeta) appState.monthlyCellMeta = parsed.monthlyCellMeta;
-                if (parsed.monthlyRoles) appState.monthlyRoles = parsed.monthlyRoles;
-                if (parsed.monthlyHrConfirmations) appState.monthlyHrConfirmations = parsed.monthlyHrConfirmations;
-                if (Array.isArray(parsed.logs)) appState.logs = parsed.logs;
-            } catch (e) {
-                // 沙盒環境略過本機快取讀取
+                applyCloudSnapshot(JSON.parse(raw));
+            } catch (e) {}
+        }
+
+        function buildCloudSnapshot() {
+            return {
+                staffDirectory: appState.staffDirectory,
+                shiftDefinitions: appState.shiftDefinitions,
+                monthlySchedules: appState.monthlySchedules,
+                monthlyScheduleConfirmed: appState.monthlyScheduleConfirmed,
+                monthlyDateNotes: appState.monthlyDateNotes,
+                monthlyCellMeta: appState.monthlyCellMeta,
+                monthlyRoles: appState.monthlyRoles,
+                monthlyHrConfirmations: appState.monthlyHrConfirmations,
+                latestImportedYM: appState.latestImportedYM,
+                logs: appState.logs
+            };
+        }
+
+        function applyCloudSnapshot(data) {
+            if (!data || typeof data !== 'object') return;
+            if (Array.isArray(data.staffDirectory) && data.staffDirectory.length > 0) {
+                appState.staffDirectory = data.staffDirectory.filter(s => s && s.id !== 'A910W5' && s.name !== '丁冠博');
+            }
+            if (data.shiftDefinitions) appState.shiftDefinitions = normalizeShiftDefinitions(data.shiftDefinitions);
+            if (data.monthlySchedules) {
+                appState.monthlySchedules = typeof data.monthlySchedules === 'string'
+                    ? JSON.parse(data.monthlySchedules) : data.monthlySchedules;
+            }
+            if (data.monthlyScheduleConfirmed) appState.monthlyScheduleConfirmed = data.monthlyScheduleConfirmed;
+            if (data.monthlyDateNotes) appState.monthlyDateNotes = data.monthlyDateNotes;
+            if (data.monthlyCellMeta) {
+                appState.monthlyCellMeta = typeof data.monthlyCellMeta === 'string'
+                    ? JSON.parse(data.monthlyCellMeta) : data.monthlyCellMeta;
+            }
+            if (data.monthlyRoles) appState.monthlyRoles = data.monthlyRoles;
+            if (data.monthlyHrConfirmations) appState.monthlyHrConfirmations = data.monthlyHrConfirmations;
+            if (data.latestImportedYM) appState.latestImportedYM = data.latestImportedYM;
+            if (data.logs) {
+                appState.logs = typeof data.logs === 'string' ? JSON.parse(data.logs) : data.logs;
             }
         }
 
-        const APPS_SCRIPT_URL = 'https://script.google.com/macros/s/AKfycbxx6czZiZoSSdTfcdvcKZmA5ef5N-StjJx6L_EHDo4e7hSdYJ0qXwvI9ngDAExouQmdnw/exec'; function buildCloudSnapshot() { return { staffDirectory: appState.staffDirectory, shiftDefinitions: appState.shiftDefinitions, monthlySchedules: appState.monthlySchedules, monthlyScheduleConfirmed: appState.monthlyScheduleConfirmed, monthlyDateNotes: appState.monthlyDateNotes, monthlyCellMeta: appState.monthlyCellMeta, monthlyRoles: appState.monthlyRoles, monthlyHrConfirmations: appState.monthlyHrConfirmations, latestImportedYM: appState.latestImportedYM, logs: appState.logs }; } function applyCloudSnapshot(data) { if (!data || typeof data !== 'object') return; if (Array.isArray(data.staffDirectory) && data.staffDirectory.length > 0) { appState.staffDirectory = data.staffDirectory.filter(s => s && s.id !== 'A910W5' && s.name !== '丁冠博'); } if (data.shiftDefinitions) appState.shiftDefinitions = normalizeShiftDefinitions(data.shiftDefinitions); if (data.monthlySchedules) { appState.monthlySchedules = typeof data.monthlySchedules === 'string' ? JSON.parse(data.monthlySchedules) : data.monthlySchedules; } if (data.monthlyScheduleConfirmed) appState.monthlyScheduleConfirmed = data.monthlyScheduleConfirmed; if (data.monthlyDateNotes) appState.monthlyDateNotes = data.monthlyDateNotes; if (data.monthlyCellMeta) { appState.monthlyCellMeta = typeof data.monthlyCellMeta === 'string' ? JSON.parse(data.monthlyCellMeta) : data.monthlyCellMeta; } if (data.monthlyRoles) appState.monthlyRoles = data.monthlyRoles; if (data.monthlyHrConfirmations) appState.monthlyHrConfirmations = data.monthlyHrConfirmations; if (data.latestImportedYM) appState.latestImportedYM = data.latestImportedYM; if (data.logs) { appState.logs = typeof data.logs === 'string' ? JSON.parse(data.logs) : data.logs; } } async function syncToCloud() { saveToLocalCache(); if (!APPS_SCRIPT_URL) return; const badge = document.getElementById('cloudSyncBadge'); try { const res = await fetch(APPS_SCRIPT_URL, { method: 'POST', headers: { 'Content-Type': 'text/plain;charset=utf-8' }, body: JSON.stringify({ data: buildCloudSnapshot() }) }); const result = await res.json(); if (result.ok && badge) { badge.className = 'inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[11px] font-bold bg-emerald-500/20 text-emerald-300 border border-emerald-500/30'; badge.innerHTML = '<span class="w-1.5 h-1.5 rounded-full bg-emerald-400"></span>雲端已同步'; } } catch (err) { console.error('Apps Script sync error:', err); if (badge) { badge.className = 'inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[11px] font-bold bg-amber-500/20 text-amber-300 border border-amber-500/30'; badge.innerHTML = '<span class="w-1.5 h-1.5 rounded-full bg-amber-400"></span>本機快取中'; } } } async function pullFromCloud(isInitial = false) { if (!APPS_SCRIPT_URL) return; try { const res = await fetch(`${APPS_SCRIPT_URL}?t=${Date.now()}`, { method: 'GET' }); const result = await res.json(); if (result.ok && result.data) { applyCloudSnapshot(result.data); if (isInitial && !appState.hasAutoAppliedInitialYM) { appState.hasAutoAppliedInitialYM = true; applyInitialDefaultScheduleSelection(); } saveToLocalCache(); renderAll(); } } catch (err) { console.warn('Apps Script pull warning:', err); } } async function initCloudConnection() { loadFromLocalCache(); applyInitialDefaultScheduleSelection(); renderAll(); await pullFromCloud(true); setInterval(() => { if (!document.hidden && !appState.editingTarget) { pullFromCloud(false); } }, 30000); } {
-            loadFromLocalCache();
-            renderAll();
+        async function syncToCloud() {
+            saveToLocalCache();
+            if (!APPS_SCRIPT_URL) return;
 
+            const badge = document.getElementById('cloudSyncBadge');
             try {
-                if (typeof __firebase_config === 'undefined') return;
-                const firebaseConfig = JSON.parse(__firebase_config);
-                const app = initializeApp(firebaseConfig);
-                auth = getAuth(app);
-                db = getFirestore(app);
-
-                if (typeof __initial_auth_token !== 'undefined' && __initial_auth_token) {
-                    const cred = await signInWithCustomToken(auth, __initial_auth_token);
-                    currentFirebaseUser = cred.user;
-                } else {
-                    const cred = await signInAnonymously(auth);
-                    currentFirebaseUser = cred.user;
+                const res = await fetch(APPS_SCRIPT_URL, {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+                    body: JSON.stringify({ data: buildCloudSnapshot() })
+                });
+                const result = await res.json();
+                if (result.ok && badge) {
+                    badge.className = 'inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[11px] font-bold bg-emerald-500/20 text-emerald-300 border border-emerald-500/30';
+                    badge.innerHTML = '<span class="w-1.5 h-1.5 rounded-full bg-emerald-400"></span>雲端已同步';
                 }
+            } catch (err) {
+                console.error('Apps Script sync error:', err);
+                if (badge) {
+                    badge.className = 'inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[11px] font-bold bg-amber-500/20 text-amber-300 border border-amber-500/30';
+                    badge.innerHTML = '<span class="w-1.5 h-1.5 rounded-full bg-amber-400"></span>本機快取中';
+                }
+            }
+        }
 
-                if (!currentFirebaseUser) return;
-                const docRef = doc(db, 'artifacts', appId, 'public', 'data', 'schedule_state', 'master');
-                onSnapshot(docRef, (snap) => {
-                    if (!snap.exists()) return;
-                    const data = snap.data();
-                    if (Array.isArray(data.staffDirectory) && data.staffDirectory.length > 0) {
-                        appState.staffDirectory = data.staffDirectory.filter(s => s && s.id !== 'A910W5' && s.name !== '丁冠博');
-                    }
-                    if (data.shiftDefinitions) appState.shiftDefinitions = normalizeShiftDefinitions(data.shiftDefinitions);
-                    if (data.monthlySchedules) {
-                        appState.monthlySchedules = typeof data.monthlySchedules === 'string'
-                            ? JSON.parse(data.monthlySchedules)
-                            : data.monthlySchedules;
-                    }
-                    if (data.monthlyScheduleConfirmed) appState.monthlyScheduleConfirmed = data.monthlyScheduleConfirmed;
-                    if (data.monthlyDateNotes) appState.monthlyDateNotes = data.monthlyDateNotes;
-                    if (data.monthlyCellMeta) {
-                        appState.monthlyCellMeta = typeof data.monthlyCellMeta === 'string'
-                            ? JSON.parse(data.monthlyCellMeta)
-                            : data.monthlyCellMeta;
-                    }
-                    if (data.monthlyRoles) appState.monthlyRoles = data.monthlyRoles;
-                    if (data.monthlyHrConfirmations) appState.monthlyHrConfirmations = data.monthlyHrConfirmations;
-                    if (data.logs) {
-                        appState.logs = typeof data.logs === 'string' ? JSON.parse(data.logs) : data.logs;
+        async function pullFromCloud(isInitial = false) {
+            if (!APPS_SCRIPT_URL) return;
+            try {
+                const res = await fetch(`${APPS_SCRIPT_URL}?t=${Date.now()}`, { method: 'GET' });
+                const result = await res.json();
+                if (result.ok && result.data) {
+                    applyCloudSnapshot(result.data);
+                    if (isInitial && !appState.hasAutoAppliedInitialYM) {
+                        appState.hasAutoAppliedInitialYM = true;
+                        applyInitialDefaultScheduleSelection();
                     }
                     saveToLocalCache();
                     renderAll();
-                }, (err) => {
-                    console.warn('Firestore snapshot listener warning:', err);
-                });
-            } catch (e) {
-                console.warn('Running in standalone/local mode:', e);
+                }
+            } catch (err) {
+                console.warn('Apps Script pull warning:', err);
             }
+        }
+
+        async function initCloudConnection() {
+            loadFromLocalCache();
+            applyInitialDefaultScheduleSelection();
+            renderAll();
+
+            await pullFromCloud(true);
+
+            setInterval(() => {
+                if (!document.hidden && !appState.editingTarget) {
+                    pullFromCloud(false);
+                }
+            }, 30000);
         }
 
         // ==================== 介面與權限狀態更新 ====================
@@ -1454,7 +1443,6 @@
                 }
             }
 
-            // 僅 3 位主管顯示排班維護、同仁人事號維護檔、班別維護與整月進度追蹤按鈕
             if (manager) {
                 managerBtns.classList.remove('hidden');
                 managerBtns.classList.add('flex');
@@ -1487,7 +1475,6 @@
                 }
             }
 
-            // 權限說明橫幅
             const bannerText = document.getElementById('permissionBannerText');
             if (!user) {
                 bannerText.innerHTML = '目前為訪客檢視模式，可直接瀏覽班表；若需使用各項功能鍵或調班維護，請先輸入人事號登入。';
@@ -1497,7 +1484,6 @@
                 bannerText.innerHTML = `已驗證身分：請直接點選<strong>您本人（${user.name}）</strong>的日期格子進行調班或標記；若需替同仁代班/互調，請勾選上方「代班 / 互調修改全組」。`;
             }
 
-            // 當月建檔狀態標籤
             const ymKey = getYMKey();
             const hasData = !!(appState.monthlySchedules[ymKey] && Object.keys(appState.monthlySchedules[ymKey]).length > 0);
             const isConfirmed = !!appState.monthlyScheduleConfirmed[ymKey];
@@ -1513,7 +1499,24 @@
                 statusBadge.className = 'ml-1 px-2 py-0.5 rounded-md text-[11px] font-extrabold bg-amber-100 text-amber-800';
             }
 
-            // 整月行政排班勾選狀態（全組 19 位皆顯示，勾選後呈現薄荷綠外框與「(X月已確認)」文字）
+            const pinLabel = document.getElementById('defaultSchedulePinLabel');
+            const pinCheckbox = document.getElementById('defaultSchedulePinCheckbox');
+            const pinText = document.getElementById('defaultSchedulePinText');
+            const isPinnedThisYM = appState.pinnedDefaultYM === ymKey;
+            const isLatestYM = getLatestAvailableYM() === ymKey;
+            if (pinCheckbox && pinLabel && pinText) {
+                pinCheckbox.checked = isPinnedThisYM;
+                if (isPinnedThisYM) {
+                    pinLabel.className = 'inline-flex items-center gap-1.5 bg-teal-50 border-2 border-teal-500 px-2.5 py-1.5 rounded-xl cursor-pointer select-none transition';
+                    pinText.textContent = '已設為預設班表';
+                    pinText.className = 'text-xs font-extrabold text-teal-800';
+                } else {
+                    pinLabel.className = 'inline-flex items-center gap-1.5 bg-white border border-slate-300 hover:bg-sky-50 px-2.5 py-1.5 rounded-xl cursor-pointer select-none transition';
+                    pinText.textContent = isLatestYM ? '設為預設班表 (目前最新)' : '設為預設班表';
+                    pinText.className = 'text-xs font-extrabold text-slate-700';
+                }
+            }
+
             const hrMap = appState.monthlyHrConfirmations[ymKey] || {};
             const doneCount = appState.staffDirectory.filter(s => hrMap[s.id]?.done).length;
             const hrProgressEl = document.getElementById('hrConfirmProgressText');
@@ -1535,7 +1538,6 @@
                 hrLabel.className = 'font-extrabold text-slate-800';
             }
 
-            // 尚未完成行政系統更改的異動筆數徽章
             const unsyncedCount = appState.logs.filter(l => !l.adminSynced).length;
             const pendingBadge = document.getElementById('pendingSyncCountBadge');
             if (unsyncedCount > 0) {
@@ -1546,7 +1548,6 @@
             }
         }
 
-        // ==================== 主排班表渲染 ====================
         function renderScheduleTable() {
             const year = appState.selectedYear;
             const month = appState.selectedMonth;
@@ -1618,7 +1619,6 @@
 
             document.getElementById('scheduleTableHead').innerHTML = headRow1 + headRow2;
 
-            // 篩選顯示同仁列
             const staffList = appState.staffDirectory.filter(s => {
                 if (appState.viewFilter === 'mine' && appState.currentUser) {
                     return s.id === appState.currentUser.id;
@@ -1759,7 +1759,6 @@
             checkAndShowPendingLogsAlert();
         };
 
-        // 檢查登入者是否有尚未完成行政系統更改的異動紀錄並彈出提醒視窗
         let pendingAlertFilterMode = 'unsynced';
         function checkAndShowPendingLogsAlert() {
             const user = appState.currentUser;
@@ -1846,14 +1845,23 @@
         };
 
         window.changeYearMonth = function () {
-            if (!requireLoggedIn()) {
-                document.getElementById('yearSelect').value = String(appState.selectedYear);
-                document.getElementById('monthSelect').value = String(appState.selectedMonth);
-                return;
-            }
             appState.selectedYear = parseInt(document.getElementById('yearSelect').value, 10);
             appState.selectedMonth = parseInt(document.getElementById('monthSelect').value, 10);
             renderAll();
+        };
+
+        window.togglePinnedDefaultSchedule = function (checked) {
+            const ymKey = getYMKey();
+            if (checked) {
+                appState.pinnedDefaultYM = ymKey;
+                try { window.localStorage.setItem(PINNED_YM_STORAGE_KEY, ymKey); } catch (e) {}
+                showToast(`已將「${appState.selectedYear}年${appState.selectedMonth}月」設為預設開啟班表`, 'success');
+            } else {
+                appState.pinnedDefaultYM = '';
+                try { window.localStorage.removeItem(PINNED_YM_STORAGE_KEY); } catch (e) {}
+                showToast('已取消指定預設班表，開啟網頁將自動顯示最新匯入的班表', 'info');
+            }
+            updateAuthAndPermissionsUI();
         };
 
         window.setViewFilter = function (filter) {
@@ -2103,7 +2111,6 @@
             const log1Id = 'LOG_' + Date.now() + '_' + Math.random().toString(36).slice(2, 6);
             savedIds.push(log1Id);
 
-            // 若有勾選「班別狀態備註」4 個選項（加班/暫排班/加時數/借休時數），不需跳出行政排班確認提醒視窗，直接視為無需行政系統改班並回寫紀錄
             const isStatusNoteOnlyFlow = hasAnyMeta;
 
             appState.logs.unshift({
@@ -2452,7 +2459,6 @@
             const daysCount = getDaysInMonth(year, month);
             const ymKey = getYMKey(year, month);
 
-            // 第 1 列：日期上方獨立特殊標記列（月會/休診/半天等）；第 2 列：日期列；第 3 列：星期列
             const noteRow = ['', '', '', ''];
             const row1 = ['休六天數', '休日天數', '班別', '姓名'];
             const row2 = ['', '', '', '星期'];
@@ -2505,12 +2511,8 @@
                         const row = rows[r] || [];
                         for (let c = 0; c < row.length; c++) {
                             const cellStr = String(row[c] || '').replace(/\s+/g, '');
-                            if (cellStr === '班別') {
-                                roleColIdx = c;
-                            }
-                            if (cellStr === '姓名') {
-                                nameColIdx = c;
-                            }
+                            if (cellStr === '班別') roleColIdx = c;
+                            if (cellStr === '姓名') nameColIdx = c;
                             if ((cellStr === '1' || cellStr === '1日') && day1ColIdx === -1) {
                                 day1ColIdx = c;
                                 dateHeaderRowIdx = r;
@@ -2519,14 +2521,9 @@
                         if (nameColIdx !== -1 && day1ColIdx !== -1) break;
                     }
 
-                    if (nameColIdx !== -1 && day1ColIdx === -1) {
-                        day1ColIdx = nameColIdx + 1;
-                    }
-                    if (roleColIdx === -1 && nameColIdx > 0) {
-                        roleColIdx = nameColIdx - 1;
-                    }
+                    if (nameColIdx !== -1 && day1ColIdx === -1) day1ColIdx = nameColIdx + 1;
+                    if (roleColIdx === -1 && nameColIdx > 0) roleColIdx = nameColIdx - 1;
 
-                    // 解析獨立在日期列上方的特殊標記列（例如：月會 / 休診 / 半天等），同時相容舊版寫在同一格的格式
                     const parsedDateNotes = {};
                     if (day1ColIdx !== -1) {
                         const noteRow = dateHeaderRowIdx > 0 ? (rows[dateHeaderRowIdx - 1] || []) : null;
@@ -2578,9 +2575,7 @@
                             }
                             parsedSchedule[matchedStaff.id] = shifts;
                             const importedRole = effectiveRoleCol >= 0 ? String(row[effectiveRoleCol] || '').trim() : '';
-                            if (importedRole) {
-                                parsedRoles[matchedStaff.id] = importedRole;
-                            }
+                            if (importedRole) parsedRoles[matchedStaff.id] = importedRole;
                             matchedStaffNames.push(`${importedRole ? importedRole + ' ' : ''}${matchedStaff.name}`);
                         }
                     });
@@ -2648,10 +2643,12 @@
                 appState.monthlyDateNotes[ymKey] = { ...(appState.monthlyDateNotes[ymKey] || {}), ...dateNotesMap };
             }
             appState.monthlyScheduleConfirmed[ymKey] = false;
+            appState.latestImportedYM = ymKey;
 
             resetPendingExcelPreview();
             closeModal('excelImportModal');
             renderAll();
+            syncToCloud();
             showToast(`已將 ${year}年${month}月 班表、職稱與日期標記帶入主畫面，請核對無誤後按「儲存正確班表」完成建檔`, 'info');
         };
 
@@ -2687,6 +2684,7 @@
                 return;
             }
             appState.monthlyScheduleConfirmed[ymKey] = true;
+            appState.latestImportedYM = ymKey;
             renderAll();
             await syncToCloud();
             showToast(`${appState.selectedYear}年${appState.selectedMonth}月 排班表已正式存檔建檔並同步至雲端`, 'success');
@@ -2706,7 +2704,6 @@
             }
 
             const daysCount = getDaysInMonth(year, month);
-            // 第 1 列：獨立特殊標記列（月會/休診/半天等）；第 2 列：日期列；第 3 列：星期列
             const noteRow = ['', '', '', ''];
             const head1 = ['休六天數', '休日天數', '班別', '姓名'];
             const head2 = ['', '', '', '星期'];
@@ -3206,7 +3203,6 @@
                 updatedAt: checked ? nowStr : ''
             };
 
-            // 一併回寫至班表異動歷史紀錄檔
             const logId = 'LOG_' + Date.now() + '_' + Math.random().toString(36).slice(2, 6);
             appState.logs.unshift({
                 id: logId,
@@ -3262,7 +3258,6 @@
             openModal('monthlyHrTrackingModal');
         };
 
-        // 啟動系統：預設直接呈現完整排班表供檢視（無需先登入），操作功能鍵時才要求驗證人事號
         window.addEventListener('DOMContentLoaded', () => {
             initCloudConnection();
         });
