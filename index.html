@@ -1,0 +1,98 @@
+const APPS_SCRIPT_URL = 'https://script.google.com/macros/s/AKfycbxx6czZiZoSSdTfcdvcKZmA5ef5N-StjJx6L_EHDo4e7hSdYJ0qXwvI9ngDAExouQmdnw/exec';
+
+function buildCloudSnapshot() {
+    return {
+        staffDirectory: appState.staffDirectory,
+        shiftDefinitions: appState.shiftDefinitions,
+        monthlySchedules: appState.monthlySchedules,
+        monthlyScheduleConfirmed: appState.monthlyScheduleConfirmed,
+        monthlyDateNotes: appState.monthlyDateNotes,
+        monthlyCellMeta: appState.monthlyCellMeta,
+        monthlyRoles: appState.monthlyRoles,
+        monthlyHrConfirmations: appState.monthlyHrConfirmations,
+        latestImportedYM: appState.latestImportedYM,
+        logs: appState.logs
+    };
+}
+
+function applyCloudSnapshot(data) {
+    if (!data || typeof data !== 'object') return;
+    if (Array.isArray(data.staffDirectory) && data.staffDirectory.length > 0) {
+        appState.staffDirectory = data.staffDirectory.filter(s => s && s.id !== 'A910W5' && s.name !== '丁冠博');
+    }
+    if (data.shiftDefinitions) appState.shiftDefinitions = normalizeShiftDefinitions(data.shiftDefinitions);
+    if (data.monthlySchedules) {
+        appState.monthlySchedules = typeof data.monthlySchedules === 'string'
+            ? JSON.parse(data.monthlySchedules) : data.monthlySchedules;
+    }
+    if (data.monthlyScheduleConfirmed) appState.monthlyScheduleConfirmed = data.monthlyScheduleConfirmed;
+    if (data.monthlyDateNotes) appState.monthlyDateNotes = data.monthlyDateNotes;
+    if (data.monthlyCellMeta) {
+        appState.monthlyCellMeta = typeof data.monthlyCellMeta === 'string'
+            ? JSON.parse(data.monthlyCellMeta) : data.monthlyCellMeta;
+    }
+    if (data.monthlyRoles) appState.monthlyRoles = data.monthlyRoles;
+    if (data.monthlyHrConfirmations) appState.monthlyHrConfirmations = data.monthlyHrConfirmations;
+    if (data.latestImportedYM) appState.latestImportedYM = data.latestImportedYM;
+    if (data.logs) {
+        appState.logs = typeof data.logs === 'string' ? JSON.parse(data.logs) : data.logs;
+    }
+}
+
+async function syncToCloud() {
+    saveToLocalCache();
+    if (!APPS_SCRIPT_URL) return;
+
+    const badge = document.getElementById('cloudSyncBadge');
+    try {
+        const res = await fetch(APPS_SCRIPT_URL, {
+            method: 'POST',
+            headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+            body: JSON.stringify({ data: buildCloudSnapshot() })
+        });
+        const result = await res.json();
+        if (result.ok && badge) {
+            badge.className = 'inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[11px] font-bold bg-emerald-500/20 text-emerald-300 border border-emerald-500/30';
+            badge.innerHTML = '<span class="w-1.5 h-1.5 rounded-full bg-emerald-400"></span>雲端已同步';
+        }
+    } catch (err) {
+        console.error('Apps Script sync error:', err);
+        if (badge) {
+            badge.className = 'inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[11px] font-bold bg-amber-500/20 text-amber-300 border border-amber-500/30';
+            badge.innerHTML = '<span class="w-1.5 h-1.5 rounded-full bg-amber-400"></span>本機快取中';
+        }
+    }
+}
+
+async function pullFromCloud(isInitial = false) {
+    if (!APPS_SCRIPT_URL) return;
+    try {
+        const res = await fetch(`${APPS_SCRIPT_URL}?t=${Date.now()}`, { method: 'GET' });
+        const result = await res.json();
+        if (result.ok && result.data) {
+            applyCloudSnapshot(result.data);
+            if (isInitial && !appState.hasAutoAppliedInitialYM) {
+                appState.hasAutoAppliedInitialYM = true;
+                applyInitialDefaultScheduleSelection();
+            }
+            saveToLocalCache();
+            renderAll();
+        }
+    } catch (err) {
+        console.warn('Apps Script pull warning:', err);
+    }
+}
+
+async function initCloudConnection() {
+    loadFromLocalCache();
+    applyInitialDefaultScheduleSelection();
+    renderAll();
+
+    await pullFromCloud(true);
+
+    setInterval(() => {
+        if (!document.hidden && !appState.editingTarget) {
+            pullFromCloud(false);
+        }
+    }, 30000);
+}
