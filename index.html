@@ -2685,6 +2685,17 @@
                 const daysCount = getDaysInMonth(year, month);
                 const ymKey = getYMKey(year, month);
 
+                // 計算 Excel 欄位英文字母（0 -> A, 4 -> E）
+                const colIdxToLetter = (idx) => {
+                    let temp = idx;
+                    let letter = '';
+                    while (temp >= 0) {
+                        letter = String.fromCharCode((temp % 26) + 65) + letter;
+                        temp = Math.floor(temp / 26) - 1;
+                    }
+                    return letter;
+                };
+
                 const noteRow = ['', '', '', ''];
                 const row1 = ['休六天數', '休日天數', '班別', '姓名'];
                 const row2 = ['', '', '', '星期'];
@@ -2693,22 +2704,72 @@
                     row1.push(d);
                     row2.push(getWeekdayLabel(year, month, d));
                 }
+                // 右側補齊與正式班表一致的 4 項統計抬頭欄位
+                noteRow.push('', '', '', '');
+                row1.push('休假天數', '小夜天數', '上六小夜', '上日小夜');
+                row2.push('', '', '', '');
 
                 const aoa = [noteRow, row1, row2];
-                appState.staffDirectory.forEach(s => {
+                appState.staffDirectory.forEach((s, staffIdx) => {
                     const effectiveRole = (appState.monthlyRoles[ymKey]?.[s.id] !== undefined)
                         ? appState.monthlyRoles[ymKey][s.id]
                         : (s.role || '');
-                    const r = ['', '', effectiveRole, s.name];
+                    const isCoreLeader = ['組長', '副組長', '小組長', '正-1', '正-2'].includes(effectiveRole);
+                    const excelRowNum = staffIdx + 4; // 第 1~3 列為抬頭列，同仁資料從第 4 列開始
+                    const firstDayCol = colIdxToLetter(4);
+                    const lastDayCol = colIdxToLetter(4 + daysCount - 1);
+                    const rangeRef = `${firstDayCol}${excelRowNum}:${lastDayCol}${excelRowNum}`;
+                    const weekdayRowRef = `$${firstDayCol}$3:$${lastDayCol}$3`;
+
+                    // 休六天數、休日天數公式（組長、副組長、小組長、正-1、正-2 留空）
+                    const satOffFormula = isCoreLeader
+                        ? ''
+                        : `=COUNTIFS(${weekdayRowRef},"六",${rangeRef},"/")+COUNTIFS(${weekdayRowRef},"六",${rangeRef},"V")`;
+                    const sunOffFormula = isCoreLeader
+                        ? ''
+                        : `=COUNTIFS(${weekdayRowRef},"日",${rangeRef},"/")+COUNTIFS(${weekdayRowRef},"日",${rangeRef},"V")`;
+
+                    // 右側四項統計自動計算公式
+                    const totalOffFormula = `=COUNTIF(${rangeRef},"/")+COUNTIF(${rangeRef},"V")+COUNTIF(${rangeRef},"產假")+COUNTIF(${rangeRef},"喪假")+COUNTIF(${rangeRef},"病假")+COUNTIF(${rangeRef},"公假")+0.5*(COUNTIF(${rangeRef},"D1")+COUNTIF(${rangeRef},"D1台"))`;
+                    const eveningFormula = `=COUNTIF(${rangeRef},"S2")+COUNTIF(${rangeRef},"W7")+COUNTIF(${rangeRef},"E6")+COUNTIF(${rangeRef},"E△")+COUNTIF(${rangeRef},"E▲")`;
+                    const satEveningFormula = `=COUNTIFS(${weekdayRowRef},"六",${rangeRef},"S2")+COUNTIFS(${weekdayRowRef},"六",${rangeRef},"W7")+COUNTIFS(${weekdayRowRef},"六",${rangeRef},"E6")+COUNTIFS(${weekdayRowRef},"六",${rangeRef},"E△")+COUNTIFS(${weekdayRowRef},"六",${rangeRef},"E▲")`;
+                    const sunEveningFormula = `=COUNTIFS(${weekdayRowRef},"日",${rangeRef},"S2")+COUNTIFS(${weekdayRowRef},"日",${rangeRef},"W7")+COUNTIFS(${weekdayRowRef},"日",${rangeRef},"E6")+COUNTIFS(${weekdayRowRef},"日",${rangeRef},"E△")+COUNTIFS(${weekdayRowRef},"日",${rangeRef},"E▲")`;
+
+                    const r = [satOffFormula, sunOffFormula, effectiveRole, s.name];
                     for (let d = 1; d <= daysCount; d++) r.push('');
+                    r.push(totalOffFormula, eveningFormula, satEveningFormula, sunEveningFormula);
                     aoa.push(r);
                 });
 
                 const ws = XLSX.utils.aoa_to_sheet(aoa);
+                // 將字串形式的公式轉為 Excel 公式儲存格（去除開頭 '=' 寫入 f 屬性）
+                const totalCols = 4 + daysCount + 4;
+                for (let rIdx = 3; rIdx < aoa.length; rIdx++) {
+                    for (let cIdx = 0; cIdx < totalCols; cIdx++) {
+                        const val = aoa[rIdx][cIdx];
+                        if (typeof val === 'string' && val.startsWith('=')) {
+                            const cellAddr = XLSX.utils.encode_cell({ r: rIdx, c: cIdx });
+                            ws[cellAddr] = { t: 'n', f: val.slice(1) };
+                        }
+                    }
+                }
+
+                // 加上合併儲存格以完全對齊正式班表抬頭呈現方式
+                const totalOffColIdx = 4 + daysCount;
+                ws['!merges'] = [
+                    { s: { r: 1, c: 0 }, e: { r: 2, c: 0 } }, // 休六天數
+                    { s: { r: 1, c: 1 }, e: { r: 2, c: 1 } }, // 休日天數
+                    { s: { r: 1, c: 2 }, e: { r: 2, c: 2 } }, // 班別
+                    { s: { r: 1, c: totalOffColIdx }, e: { r: 2, c: totalOffColIdx } },         // 休假天數
+                    { s: { r: 1, c: totalOffColIdx + 1 }, e: { r: 2, c: totalOffColIdx + 1 } }, // 小夜天數
+                    { s: { r: 1, c: totalOffColIdx + 2 }, e: { r: 2, c: totalOffColIdx + 2 } }, // 上六小夜
+                    { s: { r: 1, c: totalOffColIdx + 3 }, e: { r: 2, c: totalOffColIdx + 3 } }  // 上日小夜
+                ];
+
                 const wb = XLSX.utils.book_new();
                 XLSX.utils.book_append_sheet(wb, ws, `${year}年${month}月班表`);
                 XLSX.writeFile(wb, `醫療服務組排班匯入標準範本_${year}年${month}月.xlsx`);
-                showToast(`已下載 ${year}年${month}月 標準匯入範本（含上方獨立註記列）`, 'success');
+                showToast(`已下載 ${year}年${month}月 完整標準匯入範本（含右側休假/小夜統計欄位與公式）`, 'success');
             };
 
             window.handleExcelUpload = function (event) {
