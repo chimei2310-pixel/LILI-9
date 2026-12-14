@@ -170,8 +170,8 @@
                             <span class="w-1.5 h-1.5 rounded-full bg-emerald-400 animate-pulse"></span>
                             已與雲端同步
                         </span>
-                        <span id="lastSyncTimeText" class="hidden md:inline text-[11px] text-slate-400 font-mono">最後更新：08:47:37</span>
-                        <button type="button" onclick="manualCloudSync()" class="hidden sm:inline-flex items-center gap-1 px-2 py-0.5 rounded-md bg-slate-800 hover:bg-slate-700 text-slate-200 border border-slate-700 text-[11px] font-bold transition">
+                        <span id="lastSyncTimeText" class="text-[11px] text-slate-300 font-mono">最後更新：--:--:--</span>
+                        <button type="button" onclick="manualCloudSync()" class="inline-flex items-center gap-1 px-2 py-0.5 rounded-md bg-slate-800 hover:bg-slate-700 text-slate-200 border border-slate-700 text-[11px] font-bold transition">
                             🔄 立即同步
                         </button>
                     </div>
@@ -1274,9 +1274,19 @@
         let parsedExcelImportData = null;
         let logsQuickRange = 'all';
 
+        function refreshLastSyncTimeDisplay() {
+            const now = new Date();
+            const pad = n => String(n).padStart(2, '0');
+            const timeEl = document.getElementById('lastSyncTimeText');
+            if (timeEl) {
+                timeEl.textContent = `最後更新：${pad(now.getHours())}:${pad(now.getMinutes())}:${pad(now.getSeconds())}`;
+            }
+        }
+
         function saveState() {
             try {
                 localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+                refreshLastSyncTimeDisplay();
             } catch (e) {
                 console.warn('儲存狀態失敗', e);
             }
@@ -3545,6 +3555,7 @@
             const monthSel = document.getElementById('mainMonthSelect');
             if (yearSel) yearSel.value = String(state.year);
             if (monthSel) monthSel.value = String(state.month);
+            refreshLastSyncTimeDisplay();
             updateAuthUI();
             renderMainSchedule();
         });
