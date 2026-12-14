@@ -1133,6 +1133,20 @@
         </div>
     </div>
 
+    <!-- ==================== 彈窗 13：中央醒目警告提示框（如非本人無法確認） ==================== -->
+    <div id="centerAlertModal" class="hidden fixed inset-0 z-[60] bg-slate-950/50 backdrop-blur-xs flex items-center justify-center p-4">
+        <div class="bg-white rounded-2xl shadow-2xl max-w-sm w-full overflow-hidden border-2 border-amber-400 animate-modal text-center p-6 space-y-4">
+            <div class="w-12 h-12 rounded-full bg-amber-100 text-amber-600 flex items-center justify-center mx-auto text-2xl font-black">
+                ⚠️
+            </div>
+            <p id="centerAlertMessage" class="text-base font-black text-slate-900 leading-relaxed">非本人，無法完成確認!</p>
+            <button type="button" onclick="closeModal('centerAlertModal')"
+                class="w-full py-2.5 px-4 rounded-xl bg-[#d97706] hover:bg-amber-700 text-white font-black text-sm shadow transition">
+                我知道了
+            </button>
+        </div>
+    </div>
+
     <!-- 全域 Toast 提示訊息 -->
     <div id="toastContainer" class="fixed bottom-5 right-5 z-50 space-y-2 pointer-events-none"></div>
 
@@ -1518,6 +1532,12 @@
             if (el) el.classList.add('hidden');
         }
 
+        function showCenterAlert(message) {
+            const msgEl = document.getElementById('centerAlertMessage');
+            if (msgEl) msgEl.textContent = message;
+            openModal('centerAlertModal');
+        }
+
         function showToast(message, type = 'info') {
             const container = document.getElementById('toastContainer');
             if (!container) return;
@@ -1726,23 +1746,8 @@
         }
 
         function renderPendingHrAlertBanner() {
-            if (!state.currentUser) return '';
-            const pendingLogs = getPendingLogsForCurrentUser();
-            if (pendingLogs.length === 0) return '';
-            const labelText = isSupervisor()
-                ? `全組目前有 <span class="text-rose-600 font-black">${pendingLogs.length}</span> 筆同仁委託主管更改班別「尚未確認」！`
-                : `您目前有 <span class="text-rose-600 font-black">${pendingLogs.length}</span> 筆調班異動「尚未確認」行政排班改班！`;
-            return `
-                <div class="bg-amber-50 border border-amber-300 rounded-xl px-3 py-2 flex flex-wrap items-center justify-between gap-2">
-                    <div class="flex items-center gap-2 text-amber-900 font-extrabold text-xs">
-                        <span>🔔 ${labelText}</span>
-                    </div>
-                    <button type="button" onclick="openLogsModal()"
-                        class="px-3 py-1 rounded-lg bg-[#d97706] hover:bg-amber-700 text-white font-extrabold text-xs shadow-sm transition">
-                        前往異動紀錄確認
-                    </button>
-                </div>
-            `;
+            // 改以中央彈出視窗（#loginPendingAlertModal）提示，不再於頂部橫幅顯示黃色橫條
+            return '';
         }
 
         function updateAuthUI() {
@@ -2394,6 +2399,8 @@
 
                 const personPureName = getStaffPureName(person);
                 const partnerPureName = getStaffPureName(partner);
+                const swapDetailTextA = `雙向調班(${personPureName} ${oldShift || '空白'} 與${partnerPureName} ${partnerOldShift || '空白'} 互換)`;
+                const swapDetailTextB = `雙向調班(${partnerPureName} ${partnerOldShift || '空白'} 與${personPureName} ${oldShift || '空白'} 互換)`;
 
                 state.logs.unshift({
                     id: logIdB,
@@ -2404,7 +2411,7 @@
                     targetName: partnerPureName,
                     oldShift: partnerOldShift || '空白',
                     newShift: oldShift || '空白',
-                    detail: `雙向調班連動（與 ${personPureName} 互換）`,
+                    detail: swapDetailTextB,
                     requireHrConfirm: true,
                     hrStatus: 'pending',
                     hrConfirmedBy: '',
@@ -2419,7 +2426,7 @@
                     targetName: personPureName,
                     oldShift: oldShift || '空白',
                     newShift: newShift || '空白',
-                    detail: `雙向調班（與 ${partnerPureName} 互換）${noteTags.length ? '｜' + noteTags.join('、') : ''}`,
+                    detail: `${swapDetailTextA}${noteTags.length ? '｜' + noteTags.join('、') : ''}`,
                     requireHrConfirm: true,
                     hrStatus: 'pending',
                     hrConfirmedBy: '',
@@ -2557,9 +2564,26 @@
             if (!log) return;
 
             // 若為「委託主管更改班別，尚未確認」，僅限三位授權主管可執行確認
-            if (log.hrStatus === 'help_requested' && !isSupervisor()) {
-                showToast('此筆為委託主管更改班別，僅限授權主管（林莉娟、謝麗雯、蔡佩君）可確認完成', 'warning');
-                return;
+            if (log.hrStatus === 'help_requested') {
+                if (!isSupervisor()) {
+                    showToast('此筆為委託主管更改班別，僅限授權主管（林莉娟、謝麗雯、蔡佩君）可確認完成', 'warning');
+                    return;
+                }
+            } else {
+                // 一般「尚未確認」紀錄：檢核是否為該筆「班表對象」本人（比對人員 ID 與人事號）
+                const targetStaff = (state.staff || []).find(s =>
+                    s.id === log.targetId ||
+                    (log.targetName && (s.fullName === stripPositionPrefix(log.targetName) || s.name === stripPositionPrefix(log.targetName)))
+                );
+                const myId = String(state.currentUser.id || '');
+                const myStaffNo = String(state.currentUser.staffNo || '').trim().toUpperCase();
+                const isTargetSelf = (log.targetId && log.targetId === myId) ||
+                    (targetStaff && (targetStaff.id === myId || String(targetStaff.staffNo || '').trim().toUpperCase() === myStaffNo));
+
+                if (!isTargetSelf) {
+                    showCenterAlert('非本人，無法完成確認!');
+                    return;
+                }
             }
 
             const confirmer = getStaffPureName(state.currentUser);
@@ -3160,6 +3184,35 @@
             return { scopeLogs, filtered };
         }
 
+        function formatLogDetailForDisplay(log) {
+            let clean = stripPositionPrefix(log.detail || '');
+            const selfName = stripPositionPrefix(log.targetName || '');
+
+            // 1. 相容新格式「雙向調班(A 班別1 與B 班別2 互換)」：確保該列主詞永遠與該列「班表對象」一致
+            const newPattern = /^雙向調班\(([^\s]+)\s+([^\s]+)\s+與([^\s)]+)\s+([^\s)]+)\s+互換\)(.*)$/;
+            const nm = clean.match(newPattern);
+            if (nm && selfName) {
+                const name1 = nm[1];
+                const shift1 = nm[2];
+                const name2 = nm[3];
+                const shift2 = nm[4];
+                const suffix = nm[5] || '';
+                if (name2 === selfName && name1 !== selfName) {
+                    return `雙向調班(${name2} ${shift2} 與${name1} ${shift1} 互換)${suffix}`;
+                }
+            }
+
+            // 2. 若為舊格式「雙向調班（與 賴冠汝 互換）」或「雙向調班連動（與 李文雄 互換）」，自動轉換為「雙向調班(本人 原班 與對方 新班 互換)」呈現
+            const oldPattern = /^雙向調班(?:連動)?[（(]與\s*([^\s）)]+)\s*互換[）)](.*)$/;
+            const m = clean.match(oldPattern);
+            if (m) {
+                const otherName = stripPositionPrefix(m[1] || '');
+                const suffix = m[2] || '';
+                return `雙向調班(${selfName} ${log.oldShift || '空白'} 與${otherName} ${log.newShift || '空白'} 互換)${suffix}`;
+            }
+            return clean;
+        }
+
         function renderLogsTable() {
             const tbody = document.getElementById('logsTableBody');
             const summaryEl = document.getElementById('logsCountSummary');
@@ -3180,7 +3233,7 @@
                 const shortTime = String(log.timestamp || '').slice(0, 16);
                 const cleanOperator = stripPositionPrefix(log.operator);
                 const cleanTargetName = stripPositionPrefix(log.targetName);
-                const cleanDetail = stripPositionPrefix(log.detail);
+                const cleanDetail = formatLogDetailForDisplay(log);
                 let statusCellHtml = '';
 
                 if (log.hrStatus === 'confirmed') {
@@ -3285,7 +3338,7 @@
                     log.date,
                     log.oldShift,
                     log.newShift,
-                    stripPositionPrefix(log.detail),
+                    formatLogDetailForDisplay(log),
                     hrText
                 ]);
             });
@@ -3566,6 +3619,7 @@
             refreshLastSyncTimeDisplay();
             updateAuthUI();
             renderMainSchedule();
+            checkAndShowLoginPendingModal();
         });
     </script>
 </body>
