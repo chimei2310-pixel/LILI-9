@@ -1823,7 +1823,9 @@
 
             const user = state.currentUser;
             const ymKey = `${state.year}-${state.month}`;
-            const isMyHrDone = !!(state.hrConfirmed[ymKey] && state.hrConfirmed[ymKey][user.id]);
+            const myHrRecord = state.hrConfirmed[ymKey] && state.hrConfirmed[ymKey][user.id];
+            const isMyHrDone = !!myHrRecord;
+            const myHrTimeStr = (typeof myHrRecord === 'string' && myHrRecord) ? ` ${myHrRecord}` : '';
 
             if (isSupervisor()) {
                 const confirmedCount = state.staff.filter(s => !!(state.hrConfirmed[ymKey] && state.hrConfirmed[ymKey][s.id])).length;
@@ -1848,7 +1850,7 @@
                         <div class="flex flex-wrap items-center gap-2">
                             <label class="inline-flex items-center gap-2 px-3 py-1 rounded-lg bg-white border border-slate-300 text-slate-800 font-extrabold cursor-pointer shadow-2xs hover:bg-slate-50 shrink-0">
                                 <input type="checkbox" id="monthlyHrDoneCheckbox" ${isMyHrDone ? 'checked' : ''} onchange="toggleMyHrConfirmation()" class="w-3.5 h-3.5 rounded text-teal-600">
-                                <span>我已完成整個月人資行政系統排班${isMyHrDone ? '<span class="text-emerald-600 font-black ml-1">(已完成)</span>' : '<span class="text-rose-600 font-black ml-1">(尚未完成)</span>'}</span>
+                                <span>我已完成整個月人資行政系統排班${isMyHrDone ? `<span class="text-emerald-600 font-black ml-1">(已完成${myHrTimeStr})</span>` : '<span class="text-rose-600 font-black ml-1">(尚未完成)</span>'}</span>
                             </label>
                             <button type="button" onclick="openMonthlyHrTrackingModal()"
                                 class="px-3 py-1 rounded-lg bg-teal-700 hover:bg-teal-800 text-white font-extrabold text-xs shadow-2xs transition shrink-0">
@@ -1934,7 +1936,7 @@
                         <div class="flex flex-wrap items-center gap-2">
                             <label class="inline-flex items-center gap-2 px-3 py-1 rounded-lg bg-white border border-slate-300 text-slate-800 font-extrabold cursor-pointer shadow-2xs hover:bg-slate-50 shrink-0">
                                 <input type="checkbox" id="monthlyHrDoneCheckbox" ${isMyHrDone ? 'checked' : ''} onchange="toggleMyHrConfirmation()" class="w-3.5 h-3.5 rounded text-teal-600">
-                                <span>我已完成整個月人資行政系統排班${isMyHrDone ? '<span class="text-emerald-600 font-black ml-1">(已完成)</span>' : '<span class="text-rose-600 font-black ml-1">(尚未完成)</span>'}</span>
+                                <span>我已完成整個月人資行政系統排班${isMyHrDone ? `<span class="text-emerald-600 font-black ml-1">(已完成${myHrTimeStr})</span>` : '<span class="text-rose-600 font-black ml-1">(尚未完成)</span>'}</span>
                             </label>
                         </div>
                         <div class="flex items-center gap-2 flex-wrap text-slate-800 font-bold">
@@ -1983,10 +1985,11 @@
             const ymKey = `${state.year}-${state.month}`;
             if (!state.hrConfirmed[ymKey]) state.hrConfirmed[ymKey] = {};
             const checked = !!document.getElementById('monthlyHrDoneCheckbox')?.checked;
-            state.hrConfirmed[ymKey][state.currentUser.id] = checked;
+            const rocTime = formatRocTimestamp().slice(0, 15);
+            state.hrConfirmed[ymKey][state.currentUser.id] = checked ? rocTime : false;
             saveState();
             updateAuthUI();
-            showToast(checked ? '已標記本月行政排班系統核對完成' : '已取消本月行政排班核對標記');
+            showToast(checked ? `已標記本月行政排班系統核對完成（${rocTime}）` : '已取消本月行政排班核對標記');
         }
 
         function openMonthlyHrTrackingModal() {
@@ -1995,10 +1998,17 @@
             const map = state.hrConfirmed[ymKey] || {};
             const list = document.getElementById('monthlyHrTrackingList');
             list.innerHTML = state.staff.map(s => {
-                const done = !!map[s.id];
+                const record = map[s.id];
+                const done = !!record;
+                const timeBadge = (typeof record === 'string' && record)
+                    ? `<div class="text-[10px] font-bold text-emerald-600 mt-0.5">${record} 完成</div>`
+                    : '';
                 return `<div class="flex items-center justify-between px-3 py-2 rounded-xl border ${done ? 'bg-emerald-50 border-emerald-200' : 'bg-slate-50 border-slate-200'}">
                     <span class="font-bold text-slate-800">${s.position} ${s.fullName || s.name}</span>
-                    <span class="font-extrabold ${done ? 'text-emerald-700' : 'text-rose-600'}">${done ? '已完成' : '尚未確認'}</span>
+                    <div class="text-right">
+                        <div class="font-extrabold ${done ? 'text-emerald-700' : 'text-rose-600'}">${done ? '已完成' : '尚未確認'}</div>
+                        ${timeBadge}
+                    </div>
                 </div>`;
             }).join('');
             openModal('monthlyHrTrackingModal');
